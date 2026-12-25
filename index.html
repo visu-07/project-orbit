@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#050812" />
+    <meta name="description" content="Explore a living miniature universe with real-time orbital simulation." />
+    <title>ORBIT — Universe Simulator</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Orbit home"><span class="brand-mark">◉</span><span>ORBIT</span></a>
+        <div class="top-meta"><span class="live-dot"></span> SIMULATION ACTIVE <span class="divider">/</span> SOLAR SYSTEM</div>
+        <button id="help-btn" class="icon-button" aria-label="Show controls">?</button>
+      </header>
+      <main>
+        <section class="viewport" aria-label="Interactive 3D solar system">
+          <div id="scene"></div>
+          <div class="scene-label"><span class="eyebrow">DEEP SPACE / SECTOR 01</span><strong>THE SOLAR SYSTEM</strong><span class="muted">Scale is illustrative · Orbital mechanics are simplified</span></div>
+          <div class="coordinates" id="coordinates">X 000.00 <span>·</span> Y 000.00 <span>·</span> Z 000.00</div>
+          <div class="planet-card" id="planet-card">
+            <span class="eyebrow">SELECTED BODY</span>
+            <strong id="planet-name">EARTH</strong>
+            <span id="planet-desc">Our home planet</span>
+          </div>
+          <div class="loading" id="loading">INITIALIZING UNIVERSE…</div>
+        </section>
+        <aside class="control-panel">
+          <div class="panel-heading"><div><span class="eyebrow">MISSION CONTROL</span><h1>Simulation</h1></div><span class="status-pill">LIVE</span></div>
+          <div class="metric-grid">
+            <div class="metric"><span>SIMULATION TIME</span><strong id="sim-time">00:00:00</strong></div>
+            <div class="metric"><span>TIME SCALE</span><strong id="time-scale">1.0×</strong></div>
+          </div>
+          <div class="control-group">
+            <div class="group-title"><span>TIME CONTROL</span><span class="muted" id="speed-label">NORMAL</span></div>
+            <div class="button-row">
+              <button id="slower" class="control-button">−</button>
+              <button id="pause" class="control-button primary">Ⅱ PAUSE</button>
+              <button id="faster" class="control-button">+</button>
+              <button id="reset" class="control-button">↺</button>
+            </div>
+          </div>
+          <div class="control-group">
+            <div class="group-title"><span>CELESTIAL BODIES</span><span class="muted">SELECT TO FOCUS</span></div>
+            <div id="body-list" class="body-list"></div>
+          </div>
+          <div class="control-group">
+            <div class="group-title"><span>DISPLAY</span><span class="muted">VISUAL LAYERS</span></div>
+            <label class="toggle-row"><span>Orbital paths</span><input id="orbits-toggle" type="checkbox" checked /><i></i></label>
+            <label class="toggle-row"><span>Star field</span><input id="stars-toggle" type="checkbox" checked /><i></i></label>
+            <label class="toggle-row"><span>Planet labels</span><input id="labels-toggle" type="checkbox" checked /><i></i></label>
+          </div>
+          <div class="panel-footer"><span>PROJECT ORBIT</span><span>v1.0.0 · LOCAL SIMULATION</span></div>
+        </aside>
+      </main>
+      <div id="help-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+        <div class="modal-card"><button id="close-help" class="close-button" aria-label="Close">×</button><span class="eyebrow">QUICK GUIDE</span><h2 id="help-title">Explore the system</h2><p>Drag to rotate the camera. Scroll to zoom. Select a celestial body from the list or click a planet in the scene to focus it.</p><p>Use the time controls to pause or accelerate the orbital animation. Toggle visual layers to customize the view.</p><p class="muted">This is an educational visualization. Distances, sizes and orbital periods are scaled for readability and are not a precision ephemeris.</p></div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
