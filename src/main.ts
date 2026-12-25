@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import './style.css';
+import { formatRealTime, getRealPlanetAngle, type PlanetName } from './realtime';
 
 type BodyConfig = {
   name: string; description: string; color: number; radius: number;
@@ -120,8 +121,17 @@ const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 let selected = bodyObjects[2];
 let paused = false;
-let timeScale = 1;
-let elapsed = 0;
+const SPEED_STEPS = [1, 60, 3600, 86400, 604800, 2592000];
+let speedIndex = 0;
+let timeScale = SPEED_STEPS[speedIndex];
+let simulationTime = Date.now();
+
+function formatSpeed(): string {
+  if (timeScale === 1) return '1.0×';
+  if (timeScale < 86400) return `${timeScale.toLocaleString()}×`;
+  return `${timeScale / 86400} days/s`;
+}
+
 let cameraTarget = new THREE.Vector3(0, 0, 0);
 let cameraDistance = 38;
 let dragging = false;
@@ -181,9 +191,21 @@ document.querySelector('#pause')!.addEventListener('click', () => {
   paused = !paused;
   document.querySelector('#pause')!.textContent = paused ? '▶ RESUME' : 'Ⅱ PAUSE';
 });
-document.querySelector('#slower')!.addEventListener('click', () => { timeScale = Math.max(0, timeScale / 2); });
-document.querySelector('#faster')!.addEventListener('click', () => { timeScale = Math.min(64, timeScale === 0 ? 1 : timeScale * 2); });
-document.querySelector('#reset')!.addEventListener('click', () => { elapsed = 0; timeScale = 1; paused = false; });
+document.querySelector('#slower')!.addEventListener('click', () => {
+  speedIndex = Math.max(0, speedIndex - 1);
+  timeScale = SPEED_STEPS[speedIndex];
+});
+document.querySelector('#faster')!.addEventListener('click', () => {
+  speedIndex = Math.min(SPEED_STEPS.length - 1, speedIndex + 1);
+  timeScale = SPEED_STEPS[speedIndex];
+});
+document.querySelector('#reset')!.addEventListener('click', () => {
+  simulationTime = Date.now();
+  speedIndex = 0;
+  timeScale = SPEED_STEPS[speedIndex];
+  paused = false;
+  document.querySelector('#pause')!.textContent = 'Ⅱ PAUSE';
+});
 document.querySelector<HTMLInputElement>('#orbits-toggle')!.addEventListener('change', e => {
   orbitGroup.visible = (e.target as HTMLInputElement).checked;
 });
@@ -211,9 +233,10 @@ document.querySelector('#loading')!.classList.add('done');
 function animate() {
   requestAnimationFrame(animate);
   const delta = Math.min(clock.getDelta(), 0.05);
-  if (!paused) elapsed += delta * timeScale;
+  if (!paused) simulationTime += delta * timeScale * 1000;
+  const simulationDate = new Date(simulationTime);
   for (const body of bodyObjects) {
-    const angle = (elapsed * 0.16) / Math.sqrt(body.config.period);
+    const angle = getRealPlanetAngle(body.config.name as PlanetName, simulationDate);
     body.pivot.rotation.y = angle;
     body.mesh.rotation.y += delta * 0.25;
   }
@@ -222,9 +245,9 @@ function animate() {
   const desired = new THREE.Vector3().setFromSphericalCoords(cameraDistance, spherical.phi, spherical.theta).add(cameraTarget);
   camera.position.lerp(desired, 0.08);
   camera.lookAt(cameraTarget);
-  document.querySelector('#sim-time')!.textContent = new Date(elapsed * 1000).toISOString().slice(11, 19);
-  document.querySelector('#time-scale')!.textContent = `${timeScale.toFixed(1)}×`;
-  document.querySelector('#speed-label')!.textContent = timeScale === 0 ? 'STOPPED' : timeScale > 1 ? 'FAST FORWARD' : 'NORMAL';
+  document.querySelector('#sim-time')!.textContent = formatRealTime(simulationDate);
+  document.querySelector('#time-scale')!.textContent = formatSpeed();
+  document.querySelector('#speed-label')!.textContent = paused ? 'PAUSED' : timeScale === 1 ? 'LIVE · REAL TIME' : 'FAST FORWARD';
   const p = camera.position;
   document.querySelector('#coordinates')!.textContent = `X ${p.x.toFixed(1)} · Y ${p.y.toFixed(1)} · Z ${p.z.toFixed(1)}`;
   renderer.render(scene, camera);
