@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>ORBIT — Real-Time Solar System</title>
 <meta name="description" content="The solar system at this exact moment. Real planet positions, date travel, live telemetry, ISS tracking." />
+<meta name="theme-color" content="#050607" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="data:image/svg+xml,[STRIPPED] />
+<meta property="og:title" content="ORBIT — Real-Time Solar System" />
+<meta property="og:description" content="Where is every planet right now? Live positions, ISS tracking, NASA photo of the day." />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="https://visu-07.github.io/project-orbit/preview.png" />
+<meta name="twitter:card" content="summary_large_image" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
@@ -41,6 +49,7 @@
   #stage{position:relative;height:58vh;min-height:400px;overflow:hidden;
     border-top:1px solid var(--line);border-bottom:1px solid var(--line);
     background:radial-gradient(120% 90% at 50% 42%,#0b0e13 0%,#050607 62%)}
+  #stage:fullscreen{height:100%}
   #scene{position:absolute;inset:0}
   #scene canvas{display:block}
   #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -61,6 +70,13 @@
   .frame-tag{position:absolute;right:20px;top:16px;pointer-events:none;
     font-family:var(--mono);font-size:8.5px;letter-spacing:.3em;color:var(--faint);
     text-align:right;line-height:2}
+  #tourCap{position:absolute;left:0;right:0;top:38px;text-align:center;
+    pointer-events:none;opacity:0;transition:opacity .6s}
+  #tourCap.show{opacity:1}
+  #tourName{font-size:30px;font-weight:200;letter-spacing:.42em;
+    text-shadow:0 2px 24px #000}
+  #tourDesc{font-family:var(--mono);font-size:9px;letter-spacing:.34em;
+    color:var(--silver);margin-top:8px;text-shadow:0 1px 10px #000}
   #planetBar{display:flex;gap:7px;overflow-x:auto;padding:18px 20px 2px;scrollbar-width:none}
   #planetBar::-webkit-scrollbar{display:none}
   #planetBar button{flex:0 0 auto;display:flex;align-items:center;gap:8px;
@@ -101,6 +117,22 @@
     background:rgba(255,255,255,.06)}
   .jump{margin-top:20px}
   .jump button{color:var(--faint);padding:8px 13px}
+  .apod{margin-top:24px;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .apod img{width:100%;display:block;max-height:420px;object-fit:cover}
+  .apod .cap{padding:16px}
+  .apod .t{font-size:16px;font-weight:400;letter-spacing:.05em}
+  .apod .d{font-family:var(--mono);font-size:9px;letter-spacing:.3em;
+    color:var(--faint);margin-top:7px}
+  .skyrow{display:flex;justify-content:space-between;align-items:baseline;
+    padding:12px 2px;border-bottom:1px solid var(--line)}
+  .skyrow .n{font-size:14px;letter-spacing:.14em}
+  .skyrow .a{font-family:var(--mono);font-size:12px;color:var(--silver);text-align:right}
+  .skyrow .a small{display:block;font-size:9px;letter-spacing:.2em;color:var(--faint);margin-top:3px}
+  .starwrap{margin-top:30px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .starbtn{display:inline-flex;align-items:center;gap:9px;text-decoration:none;
+    color:var(--txt);border:1px solid var(--line2);border-radius:999px;
+    padding:12px 20px;font-family:var(--mono);font-size:10.5px;letter-spacing:.24em;
+    background:rgba(255,255,255,.05)}
   footer{padding:34px 20px 44px;color:var(--faint);
     font-family:var(--mono);font-size:9px;letter-spacing:.22em;line-height:2.2}
   footer b{color:var(--dim);font-weight:400}
@@ -124,6 +156,7 @@
   <div class="corner tl"></div><div class="corner tr"></div>
   <div class="corner bl"></div><div class="corner br"></div>
   <div class="frame-tag">ECLIPTIC J2000<br/>HELIOCENTRIC</div>
+  <div id="tourCap"><div id="tourName">EARTH</div><div id="tourDesc"></div></div>
   <div class="hud">
     <div><b id="simTime">—</b></div>
     <div><span id="utcTime">—</span> · <span id="julian">JD —</span></div>
@@ -165,6 +198,16 @@
   </div>
 
   <div class="row">
+    <button id="tourBtn">▶ TOUR</button>
+    <button id="shareBtn">↗ SHARE</button>
+    <button id="skyBtn">◎ MY SKY</button>
+  </div>
+  <div class="row">
+    <button id="constBtn">✦ CONSTELLATIONS</button>
+    <button id="soundBtn">♪ SOUND</button>
+    <button id="fullBtn">⛶ FULLSCREEN</button>
+  </div>
+  <div class="row">
     <button id="todayBtn">◎ TODAY · LIVE</button>
     <button id="followBtn">⌖ FOLLOW</button>
     <button id="shotBtn">↓ CAPTURE</button>
@@ -184,6 +227,12 @@
   </div>
 </section>
 
+<section id="skySection" style="display:none">
+  <div class="kicker">FROM YOUR LOCATION</div>
+  <div class="sec-title">ABOVE <b>YOUR</b> HORIZON</div>
+  <div class="grid" id="skyList"></div>
+</section>
+
 <section>
   <div class="kicker">MISSION CONTROL</div>
   <div class="sec-title">LIVE <b>SPACE</b> CENTER</div>
@@ -193,17 +242,32 @@
       <div class="v" id="issPos">ACQUIRING SIGNAL…</div>
       <div class="s" id="issAlt">—</div></div>
     <div class="card"><div class="k">SOLAR WIND</div>
-      <div class="v" id="solarWind">—</div><div class="s">NOAA SWPC</div></div>
+      <div class="v" id="solarWind">—</div><div class="s">【entity-NOAA SWPC¦canonical_name=NOAA】</div></div>
     <div class="card"><div class="k">KP INDEX</div>
       <div class="v" id="kpIndex">—</div><div class="s">GEOMAGNETIC ACTIVITY</div></div>
     <div class="card"><div class="k">NEAREST ASTEROID TODAY</div>
-      <div class="v" id="asteroid">—</div><div class="s">NASA NEOWS</div></div>
+      <div class="v" id="asteroid">—</div><div class="s">【entity-NASA NEOWS¦canonical_name=NOAA】</div></div>
+    <div class="card"><div class="k">NEXT ECLIPSE</div>
+      <div class="v" id="eclipse">—</div><div class="s" id="eclipseSub">—</div></div>
     <div class="card"><div class="k">NEXT LAUNCH</div>
       <div class="v" id="launchCount">—</div>
       <div class="s" id="launchName">—</div></div>
     <div class="card"><div class="k">VOYAGER 1</div>
       <div class="v" id="voyager">—</div>
       <div class="s" id="voyagerLight">—</div></div>
+  </div>
+
+  <div class="apod" id="apodBox" style="display:none">
+    <img id="apodImg" alt="【entity-NASA Astronomy Picture of the Day¦canonical_name=NOAA】" />
+    <div class="cap">
+      <div class="t" id="apodTitle">—</div>
+      <div class="d">【entity-NASA¦canonical_name=NOAA】 · ASTRONOMY PICTURE OF THE DAY · <span id="apodDate"></span></div>
+    </div>
+  </div>
+
+  <div class="starwrap">
+    <a class="starbtn" href="https://github.com/visu-07/project-orbit" target="_blank" rel="noopener">★ STAR ON GITHUB</a>
+    <img src="https://img.shields.io/github/stars/visu-07/project-orbit?style=flat-square&color=1a1d24&labelColor=0b0e13" alt="GitHub stars" />
   </div>
 </section>
 
@@ -212,6 +276,238 @@
   TEXTURES — SOLAR SYSTEM SCOPE, CC BY 4.0<br/>
   <b>PROJECT ORBIT</b> · VISU-07
 </footer>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id);};
+  var D2R=Math.PI/180;
+  function wrap(x){return ((x%360)+360)%360;}
+
+  /* date input default = now */
+  var now=new Date(); now.setMinutes(now.getMinutes()-now.getTimezoneOffset());
+  $('dateInput').value=now.toISOString().slice(0,16);
+
+  /* ---------- SHARE + DEEP LINK ---------- */
+  $('shareBtn').onclick=function(){
+    var name=($('selName').textContent||'Earth').trim();
+    var pretty=name.charAt(0)+name.slice(1).toLowerCase();
+    var url=location.origin+location.pathname+'?planet='+pretty;
+    var text='Where is '+pretty+' right now? Live solar system, real positions:';
+    if(navigator.share){ navigator.share({title:'ORBIT',text:text,url:url}).catch(function(){}); }
+    else if(navigator.clipboard){
+      navigator.clipboard.writeText(text+' '+url);
+      $('shareBtn').textContent='✓ LINK COPIED';
+      setTimeout(function(){$('shareBtn').textContent='↗ SHARE';},2200);
+    }
+  };
+  var want=new URLSearchParams(location.search).get('planet');
+  if(want){
+    var tries=0, iv=setInterval(function(){
+      var btns=document.querySelectorAll('#planetBar button');
+      for(var i=0;i<btns.length;i++){
+        if(btns[i].dataset.name.toLowerCase()===want.toLowerCase()){
+          btns[i].click(); clearInterval(iv); return;
+        }
+      }
+      if(++tries>30) clearInterval(iv);
+    },300);
+  }
+
+  /* ---------- CINEMATIC TOUR ---------- */
+  var tourTimer=null, tourIdx=0;
+  function stopTour(){
+    clearInterval(tourTimer); tourTimer=null;
+    $('tourBtn').textContent='▶ TOUR';
+    $('tourBtn').classList.remove('on');
+    $('tourCap').classList.remove('show');
+  }
+  $('tourBtn').onclick=function(){
+    if(tourTimer){ stopTour(); return; }
+    var btns=[].slice.call(document.querySelectorAll('#planetBar button'));
+    if(!btns.length) return;
+    $('stage').scrollIntoView({behavior:'smooth'});
+    $('tourBtn').textContent='■ STOP TOUR';
+    $('tourBtn').classList.add('on');
+    tourIdx=0;
+    var step=function(){
+      if(tourIdx>=btns.length){ stopTour(); return; }
+      btns[tourIdx].click();
+      $('tourName').textContent=btns[tourIdx].dataset.name.toUpperCase();
+      setTimeout(function(){
+        $('tourDesc').textContent=($('selDesc').textContent||'').toUpperCase();
+      },120);
+      $('tourCap').classList.add('show');
+      tourIdx++;
+    };
+    step();
+    tourTimer=setInterval(step,4200);
+  };
+  $('stage').addEventListener('pointerdown',function(){
+    if(tourTimer) stopTour();
+  });
+
+  /* ---------- CONSTELLATIONS / SOUND / FULLSCREEN ---------- */
+  $('constBtn').onclick=function(){
+    dispatchEvent(new Event('orbit:constellations'));
+    $('constBtn').classList.toggle('on');
+  };
+  $('fullBtn').onclick=function(){
+    var st=$('stage');
+    if(document.fullscreenElement) document.exitFullscreen();
+    else if(st.requestFullscreen) st.requestFullscreen();
+  };
+  var audio=null;
+  $('soundBtn').onclick=function(){
+    if(!audio){
+      var AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC) return;
+      audio=new AC();
+      var gain=audio.createGain(); gain.gain.value=.05; gain.connect(audio.destination);
+      [55,82.41,110].forEach(function(f,i){
+        var o=audio.createOscillator(); o.type='sine'; o.frequency.value=f;
+        var g=audio.createGain(); g.gain.value=i===0?.5:.22;
+        o.connect(g); g.connect(gain); o.start();
+      });
+      var len=audio.sampleRate*2, buf=audio.createBuffer(1,len,audio.sampleRate);
+      var data=buf.getChannelData(0), last=0;
+      for(var i=0;i<len;i++){ var w=Math.random()*2-1;
+        last=(last+.02*w)/1.02; data[i]=last*3.2; }
+      var noise=audio.createBufferSource(); noise.buffer=buf; noise.loop=true;
+      var filt=audio.createBiquadFilter(); filt.type='lowpass'; filt.frequency.value=240;
+      var ng=audio.createGain(); ng.gain.value=.16;
+      noise.connect(filt); filt.connect(ng); ng.connect(gain); noise.start();
+      $('soundBtn').classList.add('on');
+      $('soundBtn').textContent='♪ SOUND ON';
+    }else if(audio.state==='running'){
+      audio.suspend();
+      $('soundBtn').classList.remove('on');
+      $('soundBtn').textContent='♪ SOUND';
+    }else{
+      audio.resume();
+      $('soundBtn').classList.add('on');
+      $('soundBtn').textContent='♪ SOUND ON';
+    }
+  };
+
+  /* ---------- NEXT ECLIPSE ---------- */
+  var ECLIPSES=[
+    ['2027-02-06T15:59:00Z','Annular solar eclipse','S. America · Africa'],
+    ['2027-02-20T23:12:00Z','Penumbral lunar eclipse','Americas · Europe · Asia'],
+    ['2027-07-18T16:02:00Z','Penumbral lunar eclipse','Africa · Asia · Australia'],
+    ['2027-08-02T10:06:00Z','TOTAL solar eclipse','Africa · Europe · W. Asia'],
+    ['2028-01-12T04:13:00Z','Partial lunar eclipse','Europe · Asia'],
+    ['2028-01-26T15:07:00Z','Annular solar eclipse','Americas · W. Europe'],
+    ['2028-07-22T02:55:00Z','TOTAL solar eclipse','Australia · New Zealand']
+  ];
+  for(var i=0;i<ECLIPSES.length;i++){
+    var t=new Date(ECLIPSES[i][0]).getTime();
+    if(t>Date.now()){
+      var days=Math.ceil((t-Date.now())/86400000);
+      $('eclipse').textContent=ECLIPSES[i][1]+' · '+days+' days';
+      $('eclipseSub').textContent=
+        new Date(t).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})
+        +' · '+ECLIPSES[i][2];
+      break;
+    }
+  }
+
+  /* ---------- NASA PHOTO OF THE DAY (cached per day) ---------- */
+  function showApod(d){
+    if(d && d.media_type==='image' && d.url){
+      $('apodImg').src=d.url;
+      $('apodTitle').textContent=d.title||'';
+      $('apodDate').textContent=d.date||'';
+      $('apodBox').style.display='block';
+    }
+  }
+  var apodKey='orbit-apod-'+new Date().toISOString().slice(0,10);
+  var apodCached=localStorage.getItem(apodKey);
+  if(apodCached){ try{ showApod(JSON.parse(apodCached)); }catch(e){} }
+  else{
+    fetch('https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY')
+      .then(function(r){return r.json();})
+      .then(function(d){
+        localStorage.setItem(apodKey,JSON.stringify(d));
+        showApod(d);
+      }).catch(function(){});
+  }
+
+  /* ---------- MY SKY ---------- */
+  var EL=[
+    ['Mercury',.387,.206,252.251,149472.675,77.458],
+    ['Venus',.723,.007,181.979,58517.815,131.602],
+    ['Earth',1.000,.017,100.465,35999.372,102.938],
+    ['Mars',1.524,.093,-4.553,19140.303,-23.944],
+    ['Jupiter',5.203,.048,34.396,3034.746,14.728],
+    ['Saturn',9.537,.054,49.954,1222.494,92.599],
+    ['Uranus',19.189,.047,313.238,428.482,170.954],
+    ['Neptune',30.070,.009,-55.120,218.459,44.965],
+    ['Pluto',39.482,.249,238.929,145.208,224.069]
+  ];
+  function helio(el,ms){
+    var T=((ms/86400000+2440587.5)-2451545)/36525;
+    var L=wrap(el[3]+el[4]*T), M=wrap(L-el[5])*D2R;
+    var lon=(L + (2*el[2]*Math.sin(M))/D2R)*D2R;
+    var r=el[1]*(1-el[2]*Math.cos(M));
+    return [r*Math.cos(lon), r*Math.sin(lon)];
+  }
+  function altAz(lonDeg,latDeg,ms,lat,lon){
+    var eps=23.439*D2R, lam=lonDeg*D2R, bet=latDeg*D2R;
+    var x=Math.cos(bet)*Math.cos(lam);
+    var y=Math.cos(eps)*Math.cos(bet)*Math.sin(lam)-Math.sin(eps)*Math.sin(bet);
+    var z=Math.sin(eps)*Math.cos(bet)*Math.sin(lam)+Math.sin(bet)*Math.cos(eps);
+    var ra=Math.atan2(y,x)/D2R, dec=Math.asin(z/Math.hypot(x,y,z))/D2R;
+    var jd=ms/86400000+2440587.5;
+    var gmst=wrap(280.46061837+360.98564736629*(jd-2451545));
+    var ha=wrap(gmst+lon-ra+180)-180;
+    var phi=lat*D2R, d=dec*D2R, h=ha*D2R;
+    var alt=Math.asin(Math.sin(d)*Math.sin(phi)+
+      Math.cos(d)*Math.cos(phi)*Math.cos(h))/D2R;
+    var az=wrap(Math.atan2(Math.sin(h),
+      Math.cos(h)*Math.sin(phi)-Math.tan(d)*Math.cos(phi))/D2R+180);
+    return {alt:alt,az:az};
+  }
+  var DIRS=['N','NE','E','SE','S','SW','W','NW'];
+  $('skyBtn').onclick=function(){
+    if(!navigator.geolocation){ $('skyBtn').textContent='NO LOCATION'; return; }
+    $('skyBtn').textContent='◎ LOCATING…';
+    navigator.geolocation.getCurrentPosition(function(pos){
+      $('skyBtn').textContent='◎ MY SKY';
+      var lat=pos.coords.latitude, lon=pos.coords.longitude, ms=Date.now();
+      var earth=helio(EL[2],ms), rows=[];
+      EL.forEach(function(el){
+        if(el[0]==='Earth') return;
+        var p=helio(el,ms);
+        var gx=p[0]-earth[0], gy=p[1]-earth[1];
+        var glon=Math.atan2(gy,gx)/D2R;
+        var a=altAz(glon,0,ms,lat,lon);
+        rows.push({n:el[0],alt:a.alt,az:a.az});
+      });
+      var d=(ms-Date.UTC(2000,0,1,12))/86400000;
+      var mL=wrap(218.316+13.176396*d), mM=wrap(134.963+13.064993*d)*D2R;
+      var mF=wrap(93.272+13.229350*d)*D2R;
+      var moon=altAz(mL+6.289*Math.sin(mM),5.128*Math.sin(mF),ms,lat,lon);
+      rows.push({n:'Moon',alt:moon.alt,az:moon.az});
+      var sun=altAz(Math.atan2(-earth[1],-earth[0])/D2R,0,ms,lat,lon);
+      rows.sort(function(a,b){return b.alt-a.alt;});
+      var html='';
+      rows.forEach(function(r){
+        var up=r.alt>0;
+        var note=!up?'BELOW HORIZON':(sun.alt>-6?'UP · DAYLIGHT':'VISIBLE NOW');
+        html+='<div class="skyrow"><div class="n">'+r.n+'</div>'+
+          '<div class="a">'+r.alt.toFixed(0)+'° · '+
+          DIRS[Math.round(r.az/45)%8]+'<small>'+note+'</small></div></div>';
+      });
+      $('skyList').innerHTML=html;
+      $('skySection').style.display='block';
+      $('skySection').scrollIntoView({behavior:'smooth'});
+    },function(){
+      $('skyBtn').textContent='◎ MY SKY';
+      alert('Location permission aapo to tamara matha upar na planet batavu.');
+    },{timeout:10000});
+  };
+})();
+</script>
 
 <script type="module" src="/src/main.ts"></script>
 </body>
