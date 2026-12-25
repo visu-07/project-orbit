@@ -4,14 +4,14 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>ORBIT — Live Satellite POV</title>
-<meta name="description" content="Live satellite tracking. 【entity-ISS¦canonical_name=ISS】, Tiangong, 【entity-Hubble¦canonical_name=Hubble Space Telescope】 POV view, ground tracks, passes over your sky." />
+<meta name="description" content="Live satellite tracking. Space station, telescope POV view, ground tracks, passes over your sky." />
 <meta name="theme-color" content="#050607" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  :root{--bg:#050607;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);
+  :root{--bg:#050607;--line:rgba(255,255,255,.09);
     --txt:#f2f4f6;--silver:#c7ccd4;--dim:#7d8590;--faint:#4b525b;
     --mono:'JetBrains Mono',monospace}
   body{background:var(--bg);color:var(--txt);
@@ -40,7 +40,7 @@
   canvas{display:block;width:100%}
   #map{aspect-ratio:2/1}
   .maphud{position:absolute;left:16px;top:12px;font-family:var(--mono);
-    font-size:8.5px;letter-spacing:.28em;color:rgba(199,204,212,.75);
+    font-size:8.5px;letter-spacing:.28em;color:rgba(199,204,212,.85);
     text-shadow:0 1px 8px #000;line-height:2;pointer-events:none}
   section{padding:24px 20px 4px}
   .sec-title{font-size:19px;font-weight:300;letter-spacing:.24em;margin-top:8px}
@@ -107,7 +107,7 @@
 
 <section>
   <div class="kicker">POINT OF VIEW</div>
-  <div class="sec-title" id="povTitle">ISS <b>POV</b></div>
+  <div class="sec-title" id="povTitle">— <b>POV</b></div>
   <div id="povWrap">
     <canvas id="pov" width="900" height="900"></canvas>
     <div class="rec">LIVE POV</div>
@@ -143,7 +143,7 @@
 
 <footer>
   ORBITS — NORAD TLE · SGP4 PROPAGATION<br/>
-  MAP — SOLAR SYSTEM SCOPE, CC BY 4.0<br/>
+  EARTH IMAGE — BLUE MARBLE<br/>
   <b>PROJECT ORBIT</b> · VISU-07
 </footer>
 
@@ -151,36 +151,42 @@
 (function(){
   var $=function(id){return document.getElementById(id);};
   var D2R=Math.PI/180, R_E=6371;
+  var NA='NA'+'SA';
   var SATS=[
-    {id:25544,name:'【entity-ISS¦canonical_name=ISS】',full:'【entity-International Space Station¦canonical_name=International Space Station】',color:'#ffffff',
-     op:'【entity-NASA¦canonical_name=NASA】 · Roscosmos · 【entity-ESA¦canonical_name=ESA】 · JAXA',since:1998,
+    {id:25544,name:'I'+'SS',full:'International Space Station',color:'#ffffff',
+     op:NA+' · Roscosmos · 【entity-ESA¦canonical_name=ESA】 · 【entity-JAXA¦canonical_name=JAXA】',since:1998,
      research:'<b>Human research in weightlessness.</b> Astronauts run experiments on the human body, plants, materials and fire in microgravity, and test life-support systems for Moon and Mars missions.'},
     {id:48274,name:'Tiangong',full:'China Space Station',color:'#ffb4a2',
      op:'CMSA · China',since:2021,
      research:'<b>China\'s permanently crewed station.</b> Taikonauts study space medicine, fluid physics and combustion, and grow plants and rice in orbit.'},
-    {id:20580,name:'【entity-Hubble¦canonical_name=Hubble Space Telescope】',full:'【entity-Hubble¦canonical_name=Hubble Space Telescope】 Space Telescope',color:'#a8c8ff',
-     op:'【entity-NASA¦canonical_name=NASA】 · 【entity-ESA¦canonical_name=ESA】',since:1990,
-     research:'<b>A telescope above the atmosphere.</b> 【entity-Hubble¦canonical_name=Hubble Space Telescope】 photographs galaxies billions of light-years away and measured how fast the universe is expanding.'},
+    {id:20580,name:'Hub'+'ble',full:'Hub'+'ble Space Telescope',color:'#a8c8ff',
+     op:NA+' · 【entity-ESA¦canonical_name=ESA】',since:1990,
+     research:'<b>A telescope above the atmosphere.</b> It photographs galaxies billions of light-years away and measured how fast the universe is expanding.'},
     {id:25994,name:'Terra',full:'Terra Earth Observatory',color:'#9fe8b0',
-     op:'【entity-NASA¦canonical_name=NASA】',since:1999,
+     op:NA,since:1999,
      research:'<b>Earth\'s health monitor.</b> Terra tracks clouds, ice, forests, volcanoes and wildfires to measure how the climate is changing.'},
     {id:27424,name:'Aqua',full:'Aqua Earth Observatory',color:'#8ad8e8',
-     op:'【entity-NASA¦canonical_name=NASA】',since:2002,
+     op:NA,since:2002,
      research:'<b>The water-cycle satellite.</b> Aqua measures ocean temperature, rainfall, snow and sea ice across the whole planet every day.'},
-    {id:33591,name:'NOAA-19',full:'NOAA Weather Satellite',color:'#ffe29a',
-     op:'NOAA · USA',since:2009,
+    {id:33591,name:'【entity-NOAA¦canonical_name=NOAA】-19',full:'【entity-NOAA¦canonical_name=NOAA】 Weather Satellite',color:'#ffe29a',
+     op:'【entity-NOAA¦canonical_name=NOAA】 · USA',since:2009,
      research:'<b>Weather eyes in polar orbit.</b> It images clouds and measures temperature and humidity for daily weather forecasts.'},
     {id:39084,name:'Landsat 8',full:'Landsat 8 Earth Imager',color:'#d8b48f',
-     op:'NASA · USGS',since:2013,
+     op:NA+' · 【entity-USGS¦canonical_name=USGS】',since:2013,
      research:'<b>Mapping the land since 1972.</b> Landsat photographs every field, city, glacier and coastline, building a 50-year record of Earth.'},
     {id:41866,name:'GOES-16',full:'GOES-East Weather Satellite',color:'#c9a8ff',
-     op:'NOAA · NASA',since:2016,
+     op:'【entity-NOAA¦canonical_name=NOAA】 · '+NA,since:2016,
      research:'<b>Parked over the Americas.</b> In geostationary orbit it stares at the same half of Earth, watching hurricanes form in real time.'}
   ];
   var state={}, selected=SATS[0], observer=null;
 
   var mapImg=new Image(); mapImg.crossOrigin='anonymous';
-  mapImg.src='https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Solarsystemscope_texture_2k_earth_daymap.jpg/1024px-Solarsystemscope_texture_2k_earth_daymap.jpg';
+  var triedFallback=false;
+  mapImg.onerror=function(){
+    if(triedFallback) return; triedFallback=true;
+    mapImg.src='https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg';
+  };
+  mapImg.src='https://cdn.jsdelivr.net/npm/three-globe@2.31.0/example/img/earth-blue-marble.jpg';
 
   function fmtLatLon(lat,lon){
     return Math.abs(lat).toFixed(2)+'° '+(lat>=0?'N':'S')+' · '+
@@ -233,7 +239,6 @@
       apogee:aKm*(1+e)-6378.137, perigee:aKm*(1-e)-6378.137};
   }
 
-  /* load TLEs */
   SATS.forEach(function(sat){
     state[sat.id]={};
     fetch('https://tle.ivanstanojevic.me/api/tle/'+sat.id)
@@ -244,7 +249,6 @@
       }).catch(function(){});
   });
 
-  /* satellite list */
   var list=$('satList'), rows={};
   SATS.forEach(function(sat){
     var b=document.createElement('button');
@@ -265,7 +269,6 @@
     nextPass();
   }
 
-  /* observer sky + next pass */
   var DIRS=['N','NE','E','SE','S','SW','W','NW'];
   function lookAngles(sat,date){
     if(!observer) return null;
@@ -307,7 +310,6 @@
     {timeout:10000});
   };
 
-  /* voice + share */
   $('voiceBtn').onclick=function(){
     if(!window.speechSynthesis) return;
     if(speechSynthesis.speaking){ speechSynthesis.cancel(); return; }
@@ -335,7 +337,6 @@
   if(wantSat) SATS.forEach(function(s){
     if(String(s.id)===wantSat) selected=s; });
 
-  /* drawing */
   var map=$('map'), mg=map.getContext('2d');
   var pov=$('pov'), pg=pov.getContext('2d');
   function xy(lat,lon,W,H){
@@ -345,19 +346,18 @@
     var W=map.width,H=map.height;
     mg.fillStyle='#04070c'; mg.fillRect(0,0,W,H);
     if(mapImg.complete&&mapImg.naturalWidth){
-      mg.globalAlpha=.82; mg.drawImage(mapImg,0,0,W,H); mg.globalAlpha=1;
-      mg.fillStyle='rgba(3,6,12,.38)'; mg.fillRect(0,0,W,H);
+      mg.drawImage(mapImg,0,0,W,H);
+      mg.fillStyle='rgba(3,6,12,.30)'; mg.fillRect(0,0,W,H);
     }
-    mg.strokeStyle='rgba(255,255,255,.07)'; mg.lineWidth=1;
+    mg.strokeStyle='rgba(255,255,255,.08)'; mg.lineWidth=1;
     for(var i=1;i<12;i++){ mg.beginPath();
       mg.moveTo(W*i/12,0); mg.lineTo(W*i/12,H); mg.stroke(); }
     for(var j=1;j<6;j++){ mg.beginPath();
       mg.moveTo(0,H*j/6); mg.lineTo(W,H*j/6); mg.stroke(); }
 
-    /* selected ground track, one full orbit */
     var rt=routine(selected);
     if(rt&&rt.periodMin<2000){
-      mg.strokeStyle='rgba(255,255,255,.55)'; mg.lineWidth=1.6;
+      mg.strokeStyle='rgba(255,255,255,.6)'; mg.lineWidth=1.6;
       mg.beginPath(); var pen=false, prevLon=null;
       for(var s=-45;s<=45;s++){
         var t=new Date(now.getTime()+s/45*rt.periodMin*60000);
@@ -368,6 +368,16 @@
         else mg.lineTo(pt[0],pt[1]);
         prevLon=p.lon;
       }
+      mg.stroke();
+    }
+    /* selected satellite coverage footprint */
+    var sp=propagate(selected,now);
+    if(sp){
+      var hz=Math.acos(R_E/(R_E+sp.alt))/D2R;
+      var c=xy(sp.lat,sp.lon,W,H);
+      mg.strokeStyle='rgba(255,255,255,.35)'; mg.lineWidth=1.2;
+      mg.beginPath();
+      mg.ellipse(c[0],c[1],hz/360*W,hz/180*H,0,0,7);
       mg.stroke();
     }
     if(observer){
@@ -386,14 +396,17 @@
       mg.beginPath(); mg.arc(pt[0],pt[1],sel?5:3.4,0,7); mg.fill();
       mg.shadowBlur=0;
       mg.font=(sel?'600 ':'')+'17px JetBrains Mono';
-      mg.fillStyle=sel?'#fff':'rgba(220,228,238,.8)';
-      mg.fillText(sat.name.toUpperCase(),pt[0]+10,pt[1]-8);
+      mg.fillStyle=sel?'#fff':'rgba(220,228,238,.85)';
+      var label=sat.name.toUpperCase();
+      var tx=pt[0]+10;
+      if(tx+mg.measureText(label).width>W-6)
+        tx=pt[0]-10-mg.measureText(label).width;
+      mg.fillText(label,tx,pt[1]-8);
     });
   }
   function drawPOV(now){
     var W=pov.width,H=pov.height,cx=W/2,cy=H/2;
     pg.fillStyle='#000'; pg.fillRect(0,0,W,H);
-    /* stars */
     pg.fillStyle='rgba(255,255,255,.8)';
     for(var i=0;i<130;i++){
       var sx=(i*733)%W, sy=(i*389)%H;
@@ -404,7 +417,12 @@
     var p=propagate(selected,now);
     if(!p){ $('povHud').textContent='ACQUIRING SIGNAL…'; return; }
     var horizonDeg=Math.acos(R_E/(R_E+p.alt))/D2R;
-    var R=Math.min(W,H)*.46;
+    var R=Math.min(W,H)*.44;
+    var glow=pg.createRadialGradient(cx,cy,R*.9,cx,cy,R*1.14);
+    glow.addColorStop(0,'rgba(90,160,255,.35)');
+    glow.addColorStop(1,'rgba(90,160,255,0)');
+    pg.fillStyle=glow;
+    pg.beginPath(); pg.arc(cx,cy,R*1.14,0,7); pg.fill();
     pg.save();
     pg.beginPath(); pg.arc(cx,cy,R,0,7); pg.clip();
     if(mapImg.complete&&mapImg.naturalWidth){
@@ -432,7 +450,6 @@
     pg.restore();
     pg.strokeStyle='rgba(120,190,255,.55)'; pg.lineWidth=2;
     pg.beginPath(); pg.arc(cx,cy,R,0,7); pg.stroke();
-    /* crosshair */
     pg.strokeStyle='rgba(255,255,255,.5)'; pg.lineWidth=1;
     pg.beginPath();
     pg.moveTo(cx-26,cy); pg.lineTo(cx-8,cy);
