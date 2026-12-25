@@ -1,0 +1,11 @@
+{
+  "name": "ORBIT — Real-Time Solar System",
+  "short_name": "ORBIT",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#050607",
+  "theme_color": "#050607",
+  "icons": [
+    { "src": "preview.png", "sizes": "any", "type": "image/png", "purpose": "any" }
+  ]
+}
