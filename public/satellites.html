@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>ORBIT — Live Satellite POV</title>
+<meta name="description" content="Live satellite tracking. 【entity-ISS¦canonical_name=ISS】, Tiangong, 【entity-Hubble¦canonical_name=Hubble Space Telescope】 POV view, ground tracks, passes over your sky." />
+<meta name="theme-color" content="#050607" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{--bg:#050607;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);
+    --txt:#f2f4f6;--silver:#c7ccd4;--dim:#7d8590;--faint:#4b525b;
+    --mono:'JetBrains Mono',monospace}
+  body{background:var(--bg);color:var(--txt);
+    font-family:Inter,system-ui,sans-serif;font-weight:300;
+    -webkit-font-smoothing:antialiased}
+  header{position:sticky;top:0;z-index:50;display:flex;
+    justify-content:space-between;align-items:center;padding:15px 20px;
+    background:rgba(5,6,7,.72);backdrop-filter:blur(18px);
+    border-bottom:1px solid var(--line)}
+  .logo{font-size:13px;font-weight:600;letter-spacing:.52em}
+  .logo span{color:var(--dim);font-weight:300}
+  .logo a{color:inherit;text-decoration:none}
+  .badge{font-family:var(--mono);font-size:9px;letter-spacing:.22em;
+    color:var(--silver);display:flex;align-items:center;gap:8px}
+  .badge::before{content:'';width:5px;height:5px;border-radius:50%;
+    background:#e8ecf1;box-shadow:0 0 8px rgba(255,255,255,.8);
+    animation:pulse 2.2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+  .hero{padding:28px 20px 18px}
+  .kicker{font-family:var(--mono);font-size:9px;letter-spacing:.4em;color:var(--faint)}
+  h1{font-size:29px;font-weight:300;letter-spacing:.14em;margin:10px 0 8px}
+  h1 b{font-weight:600}
+  .sub{font-size:12.5px;color:var(--dim)}
+  .mapwrap{position:relative;border-top:1px solid var(--line);
+    border-bottom:1px solid var(--line);background:#04070c}
+  canvas{display:block;width:100%}
+  #map{aspect-ratio:2/1}
+  .maphud{position:absolute;left:16px;top:12px;font-family:var(--mono);
+    font-size:8.5px;letter-spacing:.28em;color:rgba(199,204,212,.75);
+    text-shadow:0 1px 8px #000;line-height:2;pointer-events:none}
+  section{padding:24px 20px 4px}
+  .sec-title{font-size:19px;font-weight:300;letter-spacing:.24em;margin-top:8px}
+  .sec-title b{font-weight:600}
+  #povWrap{position:relative;margin-top:20px;border:1px solid var(--line);
+    border-radius:18px;overflow:hidden;background:#000}
+  #pov{aspect-ratio:1/1}
+  .povhud{position:absolute;left:16px;bottom:14px;font-family:var(--mono);
+    font-size:9px;letter-spacing:.2em;color:#dfe6ee;line-height:2;
+    text-shadow:0 1px 10px #000;pointer-events:none}
+  .povhud b{font-size:12px;color:#fff;font-weight:500}
+  .rec{position:absolute;right:16px;top:14px;font-family:var(--mono);
+    font-size:9px;letter-spacing:.3em;color:#ffb4a2;pointer-events:none}
+  .rec::before{content:'● ';animation:pulse 1.4s infinite}
+  .grid{margin-top:22px;border-top:1px solid var(--line)}
+  .card{display:flex;flex-wrap:wrap;align-items:baseline;
+    justify-content:space-between;gap:2px 16px;padding:13px 2px;
+    border-bottom:1px solid var(--line)}
+  .card .k{font-family:var(--mono);font-size:9px;letter-spacing:.3em;color:var(--faint)}
+  .card .v{font-family:var(--mono);font-size:14px;text-align:right}
+  .card .s{width:100%;text-align:right;font-family:var(--mono);
+    font-size:9.5px;letter-spacing:.1em;color:var(--dim)}
+  .research{margin-top:18px;font-size:13.5px;line-height:1.75;color:var(--silver)}
+  .research b{color:var(--txt);font-weight:500}
+  .row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+  .row button{background:transparent;color:var(--silver);
+    border:1px solid var(--line);border-radius:999px;padding:10px 16px;
+    font-family:var(--mono);font-size:10px;letter-spacing:.16em}
+  .row button.on{color:var(--txt);border-color:var(--silver);
+    background:rgba(255,255,255,.06)}
+  .sat{display:flex;align-items:center;gap:13px;width:100%;text-align:left;
+    background:transparent;color:var(--txt);border:none;
+    border-bottom:1px solid var(--line);padding:15px 2px;font-family:Inter,sans-serif}
+  .sat .dot{width:7px;height:7px;border-radius:50%;flex:0 0 7px}
+  .sat .nm{flex:1}
+  .sat .nm .t{font-size:15px;letter-spacing:.06em}
+  .sat .nm .d{font-family:var(--mono);font-size:8.5px;letter-spacing:.22em;
+    color:var(--faint);margin-top:4px}
+  .sat .pos{font-family:var(--mono);font-size:11px;color:var(--silver);
+    text-align:right;line-height:1.8}
+  .sat.on .nm .t{font-weight:600}
+  footer{padding:32px 20px 44px;color:var(--faint);font-family:var(--mono);
+    font-size:9px;letter-spacing:.22em;line-height:2.2}
+  footer b{color:var(--dim);font-weight:400}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><a href="./">ORBIT</a><span> / SAT</span></div>
+  <div class="badge">LIVE · SGP4</div>
+</header>
+
+<div class="hero">
+  <div class="kicker">EARTH ORBIT — LIVE TRACKING</div>
+  <h1>SATELLITE <b>POV</b></h1>
+  <div class="sub">Real satellites, right now. Tap one to ride on it.</div>
+</div>
+
+<div class="mapwrap">
+  <canvas id="map" width="1200" height="600"></canvas>
+  <div class="maphud">GROUND TRACK · ONE FULL ORBIT<br/>
+    <span id="clock">— UTC</span></div>
+</div>
+
+<section>
+  <div class="kicker">POINT OF VIEW</div>
+  <div class="sec-title" id="povTitle">ISS <b>POV</b></div>
+  <div id="povWrap">
+    <canvas id="pov" width="900" height="900"></canvas>
+    <div class="rec">LIVE POV</div>
+    <div class="povhud" id="povHud">ACQUIRING SIGNAL…</div>
+  </div>
+
+  <div class="grid">
+    <div class="card"><div class="k">POSITION</div>
+      <div class="v" id="sPos">—</div><div class="s" id="sOver">—</div></div>
+    <div class="card"><div class="k">ALTITUDE · VELOCITY</div>
+      <div class="v" id="sAlt">—</div><div class="s" id="sSun">—</div></div>
+    <div class="card"><div class="k">ROUTINE ROTATION</div>
+      <div class="v" id="sRoutine">—</div><div class="s" id="sOrbit">—</div></div>
+    <div class="card"><div class="k">IN YOUR SKY</div>
+      <div class="v" id="sSky">TAP MY LOCATION</div>
+      <div class="s" id="sPass">—</div></div>
+  </div>
+
+  <p class="research" id="sResearch">—</p>
+
+  <div class="row">
+    <button id="locBtn">◎ MY LOCATION</button>
+    <button id="voiceBtn">♪ NARRATE</button>
+    <button id="shareBtn">↗ SHARE POV</button>
+  </div>
+</section>
+
+<section>
+  <div class="kicker">TRACKED OBJECTS</div>
+  <div class="sec-title">ALL <b>SATELLITES</b></div>
+  <div class="grid" id="satList"></div>
+</section>
+
+<footer>
+  ORBITS — NORAD TLE · SGP4 PROPAGATION<br/>
+  MAP — SOLAR SYSTEM SCOPE, CC BY 4.0<br/>
+  <b>PROJECT ORBIT</b> · VISU-07
+</footer>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id);};
+  var D2R=Math.PI/180, R_E=6371;
+  var SATS=[
+    {id:25544,name:'【entity-ISS¦canonical_name=ISS】',full:'【entity-International Space Station¦canonical_name=International Space Station】',color:'#ffffff',
+     op:'【entity-NASA¦canonical_name=NASA】 · Roscosmos · 【entity-ESA¦canonical_name=ESA】 · JAXA',since:1998,
+     research:'<b>Human research in weightlessness.</b> Astronauts run experiments on the human body, plants, materials and fire in microgravity, and test life-support systems for Moon and Mars missions.'},
+    {id:48274,name:'Tiangong',full:'China Space Station',color:'#ffb4a2',
+     op:'CMSA · China',since:2021,
+     research:'<b>China\'s permanently crewed station.</b> Taikonauts study space medicine, fluid physics and combustion, and grow plants and rice in orbit.'},
+    {id:20580,name:'【entity-Hubble¦canonical_name=Hubble Space Telescope】',full:'【entity-Hubble¦canonical_name=Hubble Space Telescope】 Space Telescope',color:'#a8c8ff',
+     op:'【entity-NASA¦canonical_name=NASA】 · 【entity-ESA¦canonical_name=ESA】',since:1990,
+     research:'<b>A telescope above the atmosphere.</b> 【entity-Hubble¦canonical_name=Hubble Space Telescope】 photographs galaxies billions of light-years away and measured how fast the universe is expanding.'},
+    {id:25994,name:'Terra',full:'Terra Earth Observatory',color:'#9fe8b0',
+     op:'【entity-NASA¦canonical_name=NASA】',since:1999,
+     research:'<b>Earth\'s health monitor.</b> Terra tracks clouds, ice, forests, volcanoes and wildfires to measure how the climate is changing.'},
+    {id:27424,name:'Aqua',full:'Aqua Earth Observatory',color:'#8ad8e8',
+     op:'【entity-NASA¦canonical_name=NASA】',since:2002,
+     research:'<b>The water-cycle satellite.</b> Aqua measures ocean temperature, rainfall, snow and sea ice across the whole planet every day.'},
+    {id:33591,name:'NOAA-19',full:'NOAA Weather Satellite',color:'#ffe29a',
+     op:'NOAA · USA',since:2009,
+     research:'<b>Weather eyes in polar orbit.</b> It images clouds and measures temperature and humidity for daily weather forecasts.'},
+    {id:39084,name:'Landsat 8',full:'Landsat 8 Earth Imager',color:'#d8b48f',
+     op:'NASA · USGS',since:2013,
+     research:'<b>Mapping the land since 1972.</b> Landsat photographs every field, city, glacier and coastline, building a 50-year record of Earth.'},
+    {id:41866,name:'GOES-16',full:'GOES-East Weather Satellite',color:'#c9a8ff',
+     op:'NOAA · NASA',since:2016,
+     research:'<b>Parked over the Americas.</b> In geostationary orbit it stares at the same half of Earth, watching hurricanes form in real time.'}
+  ];
+  var state={}, selected=SATS[0], observer=null;
+
+  var mapImg=new Image(); mapImg.crossOrigin='anonymous';
+  mapImg.src='https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Solarsystemscope_texture_2k_earth_daymap.jpg/1024px-Solarsystemscope_texture_2k_earth_daymap.jpg';
+
+  function fmtLatLon(lat,lon){
+    return Math.abs(lat).toFixed(2)+'° '+(lat>=0?'N':'S')+' · '+
+           Math.abs(lon).toFixed(2)+'° '+(lon>=0?'E':'W');
+  }
+  function region(lat,lon){
+    if(lat>66) return 'OVER THE ARCTIC';
+    if(lat<-60) return 'OVER ANTARCTICA';
+    if(lon>68&&lon<98&&lat>6&&lat<37) return 'OVER INDIA';
+    if(lon>-20&&lon<55&&lat>-35&&lat<37) return 'OVER AFRICA / EUROPE';
+    if(lon>=55&&lon<150&&lat>5) return 'OVER ASIA';
+    if(lon>=110&&lat<0) return 'OVER AUSTRALIA / PACIFIC';
+    if(lon<-30&&lon>-170&&lat>7) return 'OVER NORTH AMERICA';
+    if(lon<-30&&lon>-90&&lat<=7) return 'OVER SOUTH AMERICA';
+    if(lon>=-30&&lon<20) return 'OVER THE ATLANTIC';
+    return 'OVER THE PACIFIC OCEAN';
+  }
+  function sunDirECI(date){
+    var d=(date.getTime()-Date.UTC(2000,0,1,12))/86400000;
+    var L=(280.460+0.9856474*d)%360, g=((357.528+0.9856003*d)%360)*D2R;
+    var lam=(L+1.915*Math.sin(g)+0.020*Math.sin(2*g))*D2R;
+    var eps=23.439*D2R;
+    return {x:Math.cos(lam),y:Math.cos(eps)*Math.sin(lam),
+            z:Math.sin(eps)*Math.sin(lam)};
+  }
+  function propagate(sat,date){
+    var st=state[sat.id];
+    if(!st||!st.satrec) return null;
+    var pv=satellite.propagate(st.satrec,date);
+    if(!pv||!pv.position) return null;
+    var gmst=satellite.gstime(date);
+    var geo=satellite.eciToGeodetic(pv.position,gmst);
+    var vel=Math.hypot(pv.velocity.x,pv.velocity.y,pv.velocity.z);
+    var sd=sunDirECI(date);
+    var r=Math.hypot(pv.position.x,pv.position.y,pv.position.z);
+    var dot=(pv.position.x*sd.x+pv.position.y*sd.y+pv.position.z*sd.z)/r;
+    var eclipsed=dot<0 && r*Math.sqrt(1-dot*dot)<R_E;
+    return {lat:satellite.degreesLat(geo.latitude),
+      lon:satellite.degreesLong(geo.longitude),
+      alt:geo.height, vel:vel, eclipsed:eclipsed,
+      eci:pv.position, gmst:gmst};
+  }
+  function routine(sat){
+    var rec=state[sat.id]&&state[sat.id].satrec;
+    if(!rec) return null;
+    var periodMin=2*Math.PI/rec.no;
+    var aKm=rec.a*6378.137, e=rec.ecco;
+    return {periodMin:periodMin, revDay:1440/periodMin,
+      inc:rec.inclo/D2R,
+      apogee:aKm*(1+e)-6378.137, perigee:aKm*(1-e)-6378.137};
+  }
+
+  /* load TLEs */
+  SATS.forEach(function(sat){
+    state[sat.id]={};
+    fetch('https://tle.ivanstanojevic.me/api/tle/'+sat.id)
+      .then(function(r){return r.json();})
+      .then(function(d){
+        if(d.line1&&d.line2)
+          state[sat.id].satrec=satellite.twoline2satrec(d.line1,d.line2);
+      }).catch(function(){});
+  });
+
+  /* satellite list */
+  var list=$('satList'), rows={};
+  SATS.forEach(function(sat){
+    var b=document.createElement('button');
+    b.className='sat'+(sat===selected?' on':'');
+    b.innerHTML='<span class="dot" style="background:'+sat.color+'"></span>'+
+      '<span class="nm"><span class="t">'+sat.name+'</span>'+
+      '<div class="d">'+sat.op.toUpperCase()+' · SINCE '+sat.since+'</div></span>'+
+      '<span class="pos">—</span>';
+    b.onclick=function(){ select(sat); };
+    list.appendChild(b); rows[sat.id]=b;
+  });
+  function select(sat){
+    selected=sat;
+    SATS.forEach(function(s){
+      rows[s.id].classList.toggle('on',s===sat); });
+    $('povTitle').innerHTML=sat.name.toUpperCase()+' <b>POV</b>';
+    $('sResearch').innerHTML=sat.research;
+    nextPass();
+  }
+
+  /* observer sky + next pass */
+  var DIRS=['N','NE','E','SE','S','SW','W','NW'];
+  function lookAngles(sat,date){
+    if(!observer) return null;
+    var p=propagate(sat,date); if(!p) return null;
+    var ecf=satellite.eciToEcf(p.eci,p.gmst);
+    var la=satellite.ecfToLookAngles(observer,ecf);
+    return {alt:la.elevation/D2R, az:((la.azimuth/D2R)+360)%360,
+            range:la.rangeSat, eclipsed:p.eclipsed};
+  }
+  function nextPass(){
+    if(!observer){ $('sPass').textContent='—'; return; }
+    var now=Date.now(), best=null, inPass=false, start=0, peak=0;
+    for(var t=0;t<24*3600;t+=60){
+      var la=lookAngles(selected,new Date(now+t*1000));
+      if(!la) break;
+      if(la.alt>10&&!inPass){ inPass=true; start=t; peak=la.alt; }
+      else if(la.alt>10&&inPass){ peak=Math.max(peak,la.alt); }
+      else if(la.alt<=10&&inPass){
+        best={start:start,peak:peak}; break;
+      }
+    }
+    if(!best){ $('sPass').textContent='NO GOOD PASS IN 24 H'; return; }
+    var when=new Date(now+best.start*1000);
+    $('sPass').textContent='NEXT PASS '+
+      when.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+
+      ' · PEAK '+best.peak.toFixed(0)+'°';
+  }
+  $('locBtn').onclick=function(){
+    if(!navigator.geolocation) return;
+    $('locBtn').textContent='◎ LOCATING…';
+    navigator.geolocation.getCurrentPosition(function(pos){
+      observer={latitude:pos.coords.latitude*D2R,
+        longitude:pos.coords.longitude*D2R,
+        height:(pos.coords.altitude||0)/1000};
+      $('locBtn').textContent='◎ MY LOCATION ✓';
+      $('locBtn').classList.add('on');
+      nextPass();
+    },function(){ $('locBtn').textContent='◎ MY LOCATION'; },
+    {timeout:10000});
+  };
+
+  /* voice + share */
+  $('voiceBtn').onclick=function(){
+    if(!window.speechSynthesis) return;
+    if(speechSynthesis.speaking){ speechSynthesis.cancel(); return; }
+    var p=propagate(selected,new Date());
+    var txt=selected.full+'. '+selected.research.replace(/<[^>]+>/g,'');
+    if(p) txt+=' Right now it is '+region(p.lat,p.lon).toLowerCase()+
+      ', '+Math.round(p.alt)+' kilometres up, moving at '+
+      Math.round(p.vel*3600).toLocaleString()+' kilometres per hour.';
+    var u=new SpeechSynthesisUtterance(txt); u.rate=.96;
+    speechSynthesis.speak(u);
+  };
+  $('shareBtn').onclick=function(){
+    var url=location.href.split('?')[0]+'?sat='+selected.id;
+    var text='Ride on the '+selected.name+' live, real-time POV:';
+    if(navigator.share)
+      navigator.share({title:'ORBIT Satellite POV',text:text,url:url})
+        .catch(function(){});
+    else if(navigator.clipboard){
+      navigator.clipboard.writeText(text+' '+url);
+      $('shareBtn').textContent='✓ LINK COPIED';
+      setTimeout(function(){$('shareBtn').textContent='↗ SHARE POV';},2200);
+    }
+  };
+  var wantSat=new URLSearchParams(location.search).get('sat');
+  if(wantSat) SATS.forEach(function(s){
+    if(String(s.id)===wantSat) selected=s; });
+
+  /* drawing */
+  var map=$('map'), mg=map.getContext('2d');
+  var pov=$('pov'), pg=pov.getContext('2d');
+  function xy(lat,lon,W,H){
+    return [(lon+180)/360*W,(90-lat)/180*H];
+  }
+  function drawMap(now){
+    var W=map.width,H=map.height;
+    mg.fillStyle='#04070c'; mg.fillRect(0,0,W,H);
+    if(mapImg.complete&&mapImg.naturalWidth){
+      mg.globalAlpha=.82; mg.drawImage(mapImg,0,0,W,H); mg.globalAlpha=1;
+      mg.fillStyle='rgba(3,6,12,.38)'; mg.fillRect(0,0,W,H);
+    }
+    mg.strokeStyle='rgba(255,255,255,.07)'; mg.lineWidth=1;
+    for(var i=1;i<12;i++){ mg.beginPath();
+      mg.moveTo(W*i/12,0); mg.lineTo(W*i/12,H); mg.stroke(); }
+    for(var j=1;j<6;j++){ mg.beginPath();
+      mg.moveTo(0,H*j/6); mg.lineTo(W,H*j/6); mg.stroke(); }
+
+    /* selected ground track, one full orbit */
+    var rt=routine(selected);
+    if(rt&&rt.periodMin<2000){
+      mg.strokeStyle='rgba(255,255,255,.55)'; mg.lineWidth=1.6;
+      mg.beginPath(); var pen=false, prevLon=null;
+      for(var s=-45;s<=45;s++){
+        var t=new Date(now.getTime()+s/45*rt.periodMin*60000);
+        var p=propagate(selected,t); if(!p) continue;
+        var pt=xy(p.lat,p.lon,W,H);
+        if(prevLon!==null&&Math.abs(p.lon-prevLon)>180) pen=false;
+        if(!pen){ mg.moveTo(pt[0],pt[1]); pen=true; }
+        else mg.lineTo(pt[0],pt[1]);
+        prevLon=p.lon;
+      }
+      mg.stroke();
+    }
+    if(observer){
+      var o=xy(observer.latitude/D2R,observer.longitude/D2R,W,H);
+      mg.fillStyle='#7dd8ff';
+      mg.beginPath(); mg.arc(o[0],o[1],4,0,7); mg.fill();
+      mg.strokeStyle='rgba(125,216,255,.6)';
+      mg.beginPath(); mg.arc(o[0],o[1],11,0,7); mg.stroke();
+    }
+    SATS.forEach(function(sat){
+      var p=propagate(sat,now); if(!p) return;
+      var pt=xy(p.lat,p.lon,W,H);
+      var sel=sat===selected;
+      mg.fillStyle=sat.color;
+      mg.shadowColor=sat.color; mg.shadowBlur=sel?16:8;
+      mg.beginPath(); mg.arc(pt[0],pt[1],sel?5:3.4,0,7); mg.fill();
+      mg.shadowBlur=0;
+      mg.font=(sel?'600 ':'')+'17px JetBrains Mono';
+      mg.fillStyle=sel?'#fff':'rgba(220,228,238,.8)';
+      mg.fillText(sat.name.toUpperCase(),pt[0]+10,pt[1]-8);
+    });
+  }
+  function drawPOV(now){
+    var W=pov.width,H=pov.height,cx=W/2,cy=H/2;
+    pg.fillStyle='#000'; pg.fillRect(0,0,W,H);
+    /* stars */
+    pg.fillStyle='rgba(255,255,255,.8)';
+    for(var i=0;i<130;i++){
+      var sx=(i*733)%W, sy=(i*389)%H;
+      pg.globalAlpha=.25+((i*37)%70)/100;
+      pg.fillRect(sx,sy,1.6,1.6);
+    }
+    pg.globalAlpha=1;
+    var p=propagate(selected,now);
+    if(!p){ $('povHud').textContent='ACQUIRING SIGNAL…'; return; }
+    var horizonDeg=Math.acos(R_E/(R_E+p.alt))/D2R;
+    var R=Math.min(W,H)*.46;
+    pg.save();
+    pg.beginPath(); pg.arc(cx,cy,R,0,7); pg.clip();
+    if(mapImg.complete&&mapImg.naturalWidth){
+      var iw=mapImg.naturalWidth, ih=mapImg.naturalHeight;
+      var cropW=Math.max(60,(2*horizonDeg/360)*iw*1.55);
+      var cropH=cropW/2;
+      var sx=(p.lon+180)/360*iw-cropW/2;
+      var sy=(90-p.lat)/180*ih-cropH/2;
+      sy=Math.max(0,Math.min(ih-cropH,sy));
+      for(var k=-1;k<=1;k++)
+        pg.drawImage(mapImg,sx+k*iw,sy,cropW,cropH,
+          cx-R,cy-R,R*2,R*2);
+    }else{
+      var g0=pg.createRadialGradient(cx-R*.3,cy-R*.3,R*.1,cx,cy,R);
+      g0.addColorStop(0,'#2d6db3'); g0.addColorStop(1,'#0a2440');
+      pg.fillStyle=g0; pg.fillRect(cx-R,cy-R,R*2,R*2);
+    }
+    if(p.eclipsed){ pg.fillStyle='rgba(2,4,10,.72)';
+      pg.fillRect(cx-R,cy-R,R*2,R*2); }
+    var limb=pg.createRadialGradient(cx,cy,R*.55,cx,cy,R);
+    limb.addColorStop(0,'rgba(0,0,0,0)');
+    limb.addColorStop(.85,'rgba(0,0,0,.18)');
+    limb.addColorStop(1,'rgba(0,0,0,.75)');
+    pg.fillStyle=limb; pg.fillRect(cx-R,cy-R,R*2,R*2);
+    pg.restore();
+    pg.strokeStyle='rgba(120,190,255,.55)'; pg.lineWidth=2;
+    pg.beginPath(); pg.arc(cx,cy,R,0,7); pg.stroke();
+    /* crosshair */
+    pg.strokeStyle='rgba(255,255,255,.5)'; pg.lineWidth=1;
+    pg.beginPath();
+    pg.moveTo(cx-26,cy); pg.lineTo(cx-8,cy);
+    pg.moveTo(cx+8,cy); pg.lineTo(cx+26,cy);
+    pg.moveTo(cx,cy-26); pg.lineTo(cx,cy-8);
+    pg.moveTo(cx,cy+8); pg.lineTo(cx,cy+26);
+    pg.stroke();
+    $('povHud').innerHTML='<b>'+selected.name.toUpperCase()+' · '+
+      region(p.lat,p.lon)+'</b><br/>'+fmtLatLon(p.lat,p.lon)+' · '+
+      Math.round(p.alt).toLocaleString()+' KM · '+
+      Math.round(p.vel*3600).toLocaleString()+' KM/H<br/>'+
+      (p.eclipsed?'EARTH SHADOW · NIGHT PASS':'IN SUNLIGHT');
+    return p;
+  }
+
+  function tick(){
+    var now=new Date();
+    $('clock').textContent=now.toUTCString().slice(17,25)+' UTC · LIVE';
+    drawMap(now);
+    var p=drawPOV(now);
+    SATS.forEach(function(sat){
+      var q=propagate(sat,now);
+      rows[sat.id].querySelector('.pos').innerHTML=q?
+        fmtLatLon(q.lat,q.lon)+'<br/>'+Math.round(q.alt).toLocaleString()+' km'
+        :'LOADING…';
+    });
+    if(p){
+      $('sPos').textContent=fmtLatLon(p.lat,p.lon);
+      $('sOver').textContent=region(p.lat,p.lon);
+      $('sAlt').textContent=Math.round(p.alt).toLocaleString()+' km · '+
+        Math.round(p.vel*3600).toLocaleString()+' km/h';
+      $('sSun').textContent=p.eclipsed?
+        'IN EARTH SHADOW':'IN SUNLIGHT';
+      var rt=routine(selected);
+      if(rt){
+        $('sRoutine').textContent=rt.periodMin>600?
+          '1 ROUND / DAY · PARKED':
+          rt.periodMin.toFixed(1)+' min / round · '+
+          rt.revDay.toFixed(1)+' rounds/day';
+        $('sOrbit').textContent='INCLINATION '+rt.inc.toFixed(1)+
+          '° · '+Math.round(rt.perigee).toLocaleString()+' × '+
+          Math.round(rt.apogee).toLocaleString()+' KM';
+      }
+      var la=lookAngles(selected,now);
+      if(la){
+        $('sSky').textContent=la.alt>0?
+          la.alt.toFixed(0)+'° UP · '+DIRS[Math.round(la.az/45)%8]+
+          ' · '+Math.round(la.range).toLocaleString()+' km'
+          :'BELOW YOUR HORIZON';
+      }
+    }
+  }
+  select(selected);
+  tick();
+  setInterval(tick,1000);
+})();
+</script>
+</body>
+</html>
