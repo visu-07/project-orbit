@@ -1,75 +1,52 @@
-# ORBIT — Universe Simulator
+# ORBIT — Real-Time Solar System
 
-An interactive, browser-based 3D solar-system explorer built with **Three.js**, **TypeScript**, and **Vite**.
+**The solar system at this exact moment.**
+Real planet positions computed live from JPL orbital elements — not an animation loop.
 
-> Educational visualization: planetary sizes, distances, and orbital periods are intentionally simplified for readability. This is not a precision astronomy or ephemeris tool.
+### ▶ [Open the live demo](https://visu-07.github.io/project-orbit/)
+
+![Live](https://img.shields.io/badge/LIVE-REAL%20TIME-0b0e13?style=flat-square)
+![Three.js](https://img.shields.io/badge/Three.js-WebGL-0b0e13?style=flat-square)
+![TypeScript](https://img.shields.io/badge/TypeScript-0b0e13?style=flat-square)
+![Stars](https://img.shields.io/github/stars/visu-07/project-orbit?style=flat-square&color=0b0e13)
+
+![ORBIT preview](public/preview.png)
 
 ## Features
 
-- Interactive 3D solar-system scene with eight planets and a star field
-- Camera orbit, zoom, and planet focus
-- Animated orbital motion with pause, reset, and time-scale controls
-- Toggle orbital paths, star field, and planet labels
-- Responsive mission-control interface
-- Runs locally in your browser; no account or cloud upload required
+- **Real-time positions** — every planet where it actually is, right now
+- **Time travel** — jump to 1969, 2100, or any date; fast-forward and reverse
+- **Realistic textures** — surface maps, Earth clouds, city lights on the night side,
+  atmosphere glow, Saturn's rings, Milky Way sky
+- **Live telemetry** — distance from Sun and Earth, light-travel time, orbital velocity
+- **Next closest approach** and **Moon tonight** — phase, illumination, age
+- **Live Space Center** — 【entity-ISS¦canonical_name=ISS】 position (also in 3D), solar wind particles, Kp index
+  with aurora, nearest asteroid today, next eclipse, launch countdown, Voyager 1
+- **【entity-NASA Astronomy Picture of the Day¦canonical_name=NOAA】**, updated daily
+- **My Sky** — which planets are above your horizon right now, from your location
+- **Cinematic tour**, constellations, ambient sound, shareable deep links (`?planet=Jupiter`)
+- Asteroid belt, Kuiper belt, Pluto, Galilean moons, Titan, axial tilts, orbit trails
 
-## Requirements
+## Tech
 
-- Node.js 20.19+ or 22.12+
-- npm
+- [Three.js](https://threejs.org) + TypeScript + Vite
+- JPL approximate orbital elements (Kepler solver, J2000)
+- Live data: NASA NeoWs / APOD, NOAA SWPC, wheretheiss.at, Launch Library 2
+- Textures: [Solar System Scope](https://www.solarsystemscope.com/textures/), CC BY 4.0
 
 ## Run locally
 
-```bash
-npm install
-npm run dev
-```
-
-Open the local URL printed by Vite.
-
-## Production build
-
-```bash
-npm run build
-npm run preview
-```
-
-## Controls
-
-| Action | Control |
-|---|---|
-| Rotate view | Drag |
-| Zoom | Mouse wheel / trackpad |
-| Focus a planet | Click a planet or use the body list |
-| Pause / resume | Pause button |
-| Change simulation speed | `−` / `+` |
-| Reset simulation clock | Reset button |
-
-## Project structure
-
-```text
-project-orbit/
-├── index.html
-├── src/
-│   ├── main.ts
-│   └── style.css
-├── package.json
-└── tsconfig.json
-```
+    npm install
+    npm run dev
 
 ## Roadmap
 
-- [ ] Physically based orbital integration
-- [ ] Planet detail panels with sourced astronomy data
-- [ ] Moon and asteroid-belt visualization
-- [ ] Save and load custom systems
-- [ ] Accessibility improvements and keyboard camera controls
-- [ ] Unit tests for simulation math
+- [ ] Black hole mode
+- [ ] AR sky view
+- [ ] Gravity sandbox
+- [ ] Comet Halley
 
-## Contributing
+---
 
-Issues and pull requests are welcome. For substantial changes, open an issue first to discuss the proposal.
-
-## License
-
-MIT — see [LICENSE](LICENSE).
+Built by [visu-07](https://github.com/visu-07).
+If this made you look up at the sky, a ⭐ helps more people find it.
