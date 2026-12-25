@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-// ---------- DATA: JPL approximate orbital elements (J2000 + rates/century) ----------
+// ---------- DATA: 【entity-JPL¦canonical_name=JPL】 approximate orbital elements (J2000 + rates/century) ----------
 type El = { a:number;e:number;I:number;L:number;w:number;O:number;
   da:number;de:number;dI:number;dL:number;dw:number;dO:number };
 type Body = { name:string; desc:string; size:number; color:number; kind:string;
@@ -216,6 +216,7 @@ const kuiper=belt(2200,32,48,0x8fb4d8,.11,.4);
 const SPEEDS=[-2592000,-604800,-86400,-3600,-60,1,60,3600,86400,604800,2592000];
 let speedIdx=5, paused=false, live=true, follow=false;
 let simMs=Date.now(), selected=node('Earth');
+let closestCache='', closestText='';
 const $=(id:string)=>document.getElementById(id)!;
 
 const bar=$('planetBar');
@@ -329,7 +330,6 @@ addEventListener('resize',resize); resize();
 
 // ---------- TELEMETRY ----------
 const fmt=(n:number)=>Math.round(n).toLocaleString('en-IN');
-let closestCache='', closestText='';
 function nextClosest(){
   const key=selected.b.name+Math.floor(simMs/86400000);
   if(key===closestCache)return closestText;
@@ -406,7 +406,7 @@ function tick(now:number){
 
   const goal=follow?selected.mesh.position:new THREE.Vector3();
   target.lerp(goal,.06);
-  const wantDist=follow?Math.max(7,selected.b.size*7):dist;
+  const wantDist=follow?Math.min(dist,Math.max(7,selected.b.size*7)):dist;
   camera.position.set(
     target.x+wantDist*Math.sin(phi)*Math.cos(theta),
     target.y+wantDist*Math.cos(phi),
