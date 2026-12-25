@@ -1,63 +1,154 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#050812" />
-    <meta name="description" content="Explore a living miniature universe with real-time orbital simulation." />
-    <title>ORBIT — Universe Simulator</title>
-  </head>
-  <body>
-    <div id="app">
-      <header class="topbar">
-        <a class="brand" href="#" aria-label="Orbit home"><span class="brand-mark">◉</span><span>ORBIT</span></a>
-        <div class="top-meta"><span class="live-dot"></span> SIMULATION ACTIVE <span class="divider">/</span> SOLAR SYSTEM</div>
-        <button id="help-btn" class="icon-button" aria-label="Show controls">?</button>
-      </header>
-      <main>
-        <section class="viewport" aria-label="Interactive 3D solar system">
-          <div id="scene"></div>
-          <div class="scene-label"><span class="eyebrow">DEEP SPACE / SECTOR 01</span><strong>THE SOLAR SYSTEM</strong><span class="muted">Scale is illustrative · Orbital mechanics are simplified</span></div>
-          <div class="coordinates" id="coordinates">X 000.00 <span>·</span> Y 000.00 <span>·</span> Z 000.00</div>
-          <div class="planet-card" id="planet-card">
-            <span class="eyebrow">SELECTED BODY</span>
-            <strong id="planet-name">EARTH</strong>
-            <span id="planet-desc">Our home planet</span>
-          </div>
-          <div class="loading" id="loading">INITIALIZING UNIVERSE…</div>
-        </section>
-        <aside class="control-panel">
-          <div class="panel-heading"><div><span class="eyebrow">MISSION CONTROL</span><h1>Simulation</h1></div><span class="status-pill">LIVE</span></div>
-          <div class="metric-grid">
-            <div class="metric"><span>SIMULATION TIME</span><strong id="sim-time">00:00:00</strong></div>
-            <div class="metric"><span>TIME SCALE</span><strong id="time-scale">1.0×</strong></div>
-          </div>
-          <div class="control-group">
-            <div class="group-title"><span>TIME CONTROL</span><span class="muted" id="speed-label">NORMAL</span></div>
-            <div class="button-row">
-              <button id="slower" class="control-button">−</button>
-              <button id="pause" class="control-button primary">Ⅱ PAUSE</button>
-              <button id="faster" class="control-button">+</button>
-              <button id="reset" class="control-button">↺</button>
-            </div>
-          </div>
-          <div class="control-group">
-            <div class="group-title"><span>CELESTIAL BODIES</span><span class="muted">SELECT TO FOCUS</span></div>
-            <div id="body-list" class="body-list"></div>
-          </div>
-          <div class="control-group">
-            <div class="group-title"><span>DISPLAY</span><span class="muted">VISUAL LAYERS</span></div>
-            <label class="toggle-row"><span>Orbital paths</span><input id="orbits-toggle" type="checkbox" checked /><i></i></label>
-            <label class="toggle-row"><span>Star field</span><input id="stars-toggle" type="checkbox" checked /><i></i></label>
-            <label class="toggle-row"><span>Planet labels</span><input id="labels-toggle" type="checkbox" checked /><i></i></label>
-          </div>
-          <div class="panel-footer"><span>PROJECT ORBIT</span><span>v1.0.0 · LOCAL SIMULATION</span></div>
-        </aside>
-      </main>
-      <div id="help-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
-        <div class="modal-card"><button id="close-help" class="close-button" aria-label="Close">×</button><span class="eyebrow">QUICK GUIDE</span><h2 id="help-title">Explore the system</h2><p>Drag to rotate the camera. Scroll to zoom. Select a celestial body from the list or click a planet in the scene to focus it.</p><p>Use the time controls to pause or accelerate the orbital animation. Toggle visual layers to customize the view.</p><p class="muted">This is an educational visualization. Distances, sizes and orbital periods are scaled for readability and are not a precision ephemeris.</p></div>
-      </div>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>ORBIT — Real-Time Solar System</title>
+<meta name="description" content="The solar system at this exact moment. Real planet positions, date travel, live telemetry." />
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{--bg:#04060d;--panel:#0a0f1c;--line:#1c2740;--txt:#eef2fb;--dim:#8fa0bd;--acc:#9fd8ff}
+  body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-system,sans-serif}
+  header{display:flex;justify-content:space-between;align-items:center;
+    padding:16px 18px;border-bottom:1px solid var(--line)}
+  .logo{letter-spacing:.42em;font-weight:700;font-size:17px}
+  .logo span{color:var(--acc)}
+  .badge{font-size:10px;letter-spacing:.18em;padding:7px 12px;border-radius:999px;
+    border:1px solid #2c5c46;color:#7fe6b2;white-space:nowrap}
+  .badge.warn{border-color:#6b5426;color:#ffd27f}
+  .badge.live{animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+  .hero{padding:18px}
+  .kicker{font-size:10px;letter-spacing:.34em;color:var(--dim)}
+  h1{font-size:30px;letter-spacing:.06em;margin:6px 0 4px}
+  .sub{color:var(--dim);font-size:13px}
+  #stage{position:relative;height:56vh;min-height:380px;overflow:hidden;
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  #scene{position:absolute;inset:0}
+  #scene canvas{display:block}
+  #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .plabel{position:absolute;transform:translate(-50%,-100%);font-size:8px;
+    letter-spacing:.28em;color:#aebdd6;text-shadow:0 1px 6px #000}
+  .plabel.on{color:#fff;font-weight:700}
+  .hud{position:absolute;left:14px;bottom:12px;font-size:10px;letter-spacing:.16em;
+    color:var(--dim);line-height:1.9;pointer-events:none}
+  .hud b{color:var(--txt);font-weight:600}
+  #planetBar{display:flex;gap:8px;overflow-x:auto;padding:14px 18px 4px;
+    scrollbar-width:none}
+  #planetBar::-webkit-scrollbar{display:none}
+  #planetBar button{flex:0 0 auto;display:flex;align-items:center;gap:8px;
+    background:var(--panel);color:var(--txt);border:1px solid var(--line);
+    padding:10px 15px;border-radius:12px;font-size:13px}
+  #planetBar button.on{border-color:var(--acc);background:#101a30}
+  .dot{width:9px;height:9px;border-radius:50%}
+  section{padding:16px 18px 6px}
+  .sel{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+  #selName{font-size:34px;letter-spacing:.05em}
+  #selDesc{color:var(--dim);font-size:13px;margin-top:2px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 14px}
+  .card .k{font-size:9px;letter-spacing:.26em;color:var(--dim);margin-bottom:6px}
+  .card .v{font-size:16px;font-weight:600;word-break:break-word}
+  .card .s{font-size:11px;color:var(--dim);margin-top:2px}
+  .wide{grid-column:1/-1}
+  .controls{display:flex;gap:9px;margin-top:14px}
+  .controls button{flex:0 0 52px;height:52px;border-radius:13px;font-size:18px;
+    background:var(--panel);color:var(--txt);border:1px solid var(--line)}
+  #pauseBtn{flex:1;font-size:13px;letter-spacing:.22em;background:#e8eefb;color:#0a0f1c;font-weight:700}
+  .row{display:flex;gap:9px;margin-top:10px;flex-wrap:wrap}
+  .row button,.row input{background:var(--panel);color:var(--txt);
+    border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13px}
+  .row input{flex:1;min-width:190px;color-scheme:dark}
+  .row button.on{border-color:var(--acc);color:var(--acc)}
+  .jump button{font-size:12px;padding:9px 12px;color:var(--dim)}
+  footer{padding:22px 18px 34px;color:var(--dim);font-size:11px;line-height:1.8;
+    letter-spacing:.06em}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span>◉</span> ORBIT</div>
+  <div id="liveBadge" class="badge live">LIVE · REAL TIME</div>
+</header>
+
+<div class="hero">
+  <div class="kicker">DEEP SPACE / SECTOR 01</div>
+  <h1>THE SOLAR SYSTEM</h1>
+  <div class="sub">Real positions, right now · Scale is illustrative</div>
+</div>
+
+<div id="stage">
+  <div id="scene"></div>
+  <div id="labels"></div>
+  <div class="hud">
+    <div><b id="simTime">—</b></div>
+    <div><span id="utcTime">—</span> · <span id="julian">JD —</span></div>
+    <div>DRAG TO ORBIT · PINCH TO ZOOM · TAP A PLANET</div>
+  </div>
+</div>
+
+<nav id="planetBar"></nav>
+
+<section>
+  <div class="sel">
+    <div>
+      <div class="kicker">SELECTED BODY</div>
+      <div id="selName">EARTH</div>
+      <div id="selDesc">Our home planet</div>
     </div>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+  </div>
+
+  <div class="grid">
+    <div class="card"><div class="k">DISTANCE FROM SUN</div>
+      <div class="v" id="tSun">—</div><div class="s" id="tSunAU">—</div></div>
+    <div class="card"><div class="k">DISTANCE FROM EARTH</div>
+      <div class="v" id="tEarth">—</div>
+      <div class="s">Light travel: <span id="tLight">—</span></div></div>
+    <div class="card"><div class="k">ORBITAL SPEED</div>
+      <div class="v" id="tSpeed">—</div><div class="s">right now, live</div></div>
+    <div class="card"><div class="k">TIME SCALE</div>
+      <div class="v" id="speedVal">1.0×</div><div class="s">simulation speed</div></div>
+    <div class="card wide"><div class="k">NEXT CLOSEST APPROACH</div>
+      <div class="v" id="tClosest">—</div></div>
+    <div class="card wide"><div class="k">🌙 MOON TONIGHT</div>
+      <div class="v" id="moonInfo">—</div></div>
+    <div class="card"><div class="k">ONE DAY</div><div class="v" id="stDay">—</div></div>
+    <div class="card"><div class="k">ONE YEAR</div><div class="v" id="stYear">—</div></div>
+    <div class="card"><div class="k">AVG TEMP</div><div class="v" id="stTemp">—</div></div>
+    <div class="card"><div class="k">MOONS</div><div class="v" id="stMoons">—</div></div>
+  </div>
+
+  <div class="controls">
+    <button id="minusBtn" aria-label="Slower">−</button>
+    <button id="pauseBtn">❚❚&nbsp; PAUSE</button>
+    <button id="plusBtn" aria-label="Faster">+</button>
+  </div>
+
+  <div class="row">
+    <button id="todayBtn">◎ TODAY · LIVE</button>
+    <button id="followBtn">⌖ FOLLOW</button>
+    <button id="shotBtn">⬇ PHOTO</button>
+  </div>
+
+  <div class="row">
+    <input type="datetime-local" id="dateInput" />
+    <button id="goBtn">GO TO DATE →</button>
+  </div>
+
+  <div class="row jump">
+    <button data-jump="1969">1969 · Moon landing</button>
+    <button data-jump="2000">2000</button>
+    <button data-jump="2035">2035</button>
+    <button data-jump="2050">2050</button>
+    <button data-jump="2100">2100</button>
+  </div>
+</section>
+
+<footer>
+  Positions computed from JPL approximate orbital elements.<br/>
+  Built by visu-07 · Project Orbit
+</footer>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
 </html>
