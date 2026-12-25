@@ -5,117 +5,169 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>ORBIT — Real-Time Solar System</title>
 <meta name="description" content="The solar system at this exact moment. Real planet positions, date travel, live telemetry." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  :root{--bg:#04060d;--panel:#0a0f1c;--line:#1c2740;--txt:#eef2fb;--dim:#8fa0bd;--acc:#9fd8ff}
-  body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-system,sans-serif}
-  header{display:flex;justify-content:space-between;align-items:center;
-    padding:16px 18px;border-bottom:1px solid var(--line)}
-  .logo{letter-spacing:.42em;font-weight:700;font-size:17px}
-  .logo span{color:var(--acc)}
-  .badge{font-size:10px;letter-spacing:.18em;padding:7px 12px;border-radius:999px;
-    border:1px solid #2c5c46;color:#7fe6b2;white-space:nowrap}
-  .badge.warn{border-color:#6b5426;color:#ffd27f}
-  .badge.live{animation:pulse 2s infinite}
-  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
-  .hero{padding:18px}
-  .kicker{font-size:10px;letter-spacing:.34em;color:var(--dim)}
-  h1{font-size:30px;letter-spacing:.06em;margin:6px 0 4px}
-  .sub{color:var(--dim);font-size:13px}
-  #stage{position:relative;height:56vh;min-height:380px;overflow:hidden;
-    border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  :root{
+    --bg:#050607; --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.16);
+    --txt:#f2f4f6; --silver:#c7ccd4; --dim:#7d8590; --faint:#4b525b;
+    --mono:'JetBrains Mono',monospace;
+  }
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--txt);
+    font-family:Inter,system-ui,-apple-system,sans-serif;
+    font-weight:300;-webkit-font-smoothing:antialiased}
+
+  /* ---------- header ---------- */
+  header{position:sticky;top:0;z-index:50;display:flex;
+    justify-content:space-between;align-items:center;
+    padding:15px 20px;background:rgba(5,6,7,.72);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    border-bottom:1px solid var(--line)}
+  .logo{font-size:13px;font-weight:600;letter-spacing:.52em}
+  .logo span{color:var(--dim);font-weight:300}
+  .badge{font-family:var(--mono);font-size:9px;letter-spacing:.22em;
+    color:var(--silver);display:flex;align-items:center;gap:8px;white-space:nowrap}
+  .badge::before{content:'';width:5px;height:5px;border-radius:50%;
+    background:#e8ecf1;box-shadow:0 0 8px rgba(255,255,255,.8)}
+  .badge.live::before{animation:pulse 2.2s infinite}
+  .badge.warn{color:#d8c49a}
+  .badge.warn::before{background:#d8c49a;box-shadow:0 0 8px rgba(216,196,154,.8)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+
+  /* ---------- hero ---------- */
+  .hero{padding:30px 20px 22px}
+  .kicker{font-family:var(--mono);font-size:9px;letter-spacing:.4em;color:var(--faint)}
+  h1{font-size:31px;font-weight:300;letter-spacing:.14em;margin:10px 0 8px}
+  h1 b{font-weight:600}
+  .sub{font-size:12.5px;color:var(--dim);letter-spacing:.04em}
+
+  /* ---------- stage ---------- */
+  #stage{position:relative;height:58vh;min-height:400px;overflow:hidden;
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+    background:radial-gradient(120% 90% at 50% 42%,#0b0e13 0%,#050607 62%)}
   #scene{position:absolute;inset:0}
   #scene canvas{display:block}
   #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-  .plabel{position:absolute;transform:translate(-50%,-100%);font-size:8px;
-    letter-spacing:.28em;color:#aebdd6;text-shadow:0 1px 6px #000}
-  .plabel.on{color:#fff;font-weight:700}
-  .hud{position:absolute;left:14px;bottom:12px;font-size:10px;letter-spacing:.16em;
-    color:var(--dim);line-height:1.9;pointer-events:none}
-  .hud b{color:var(--txt);font-weight:600}
-  #planetBar{display:flex;gap:8px;overflow-x:auto;padding:14px 18px 4px;
+  .plabel{position:absolute;transform:translate(-50%,-100%);
+    font-family:var(--mono);font-size:8px;letter-spacing:.3em;
+    color:rgba(199,204,212,.62);text-shadow:0 1px 8px #000;white-space:nowrap}
+  .plabel.on{color:#fff}
+  .corner{position:absolute;width:16px;height:16px;pointer-events:none;opacity:.5}
+  .corner.tl{top:12px;left:12px;border-top:1px solid var(--silver);border-left:1px solid var(--silver)}
+  .corner.tr{top:12px;right:12px;border-top:1px solid var(--silver);border-right:1px solid var(--silver)}
+  .corner.bl{bottom:12px;left:12px;border-bottom:1px solid var(--silver);border-left:1px solid var(--silver)}
+  .corner.br{bottom:12px;right:12px;border-bottom:1px solid var(--silver);border-right:1px solid var(--silver)}
+  .hud{position:absolute;left:20px;bottom:18px;pointer-events:none;
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;
+    color:var(--dim);line-height:2}
+  .hud b{color:var(--txt);font-weight:500;font-size:11px}
+  .hud .hint{color:var(--faint);font-size:8.5px}
+  .frame-tag{position:absolute;right:20px;top:16px;pointer-events:none;
+    font-family:var(--mono);font-size:8.5px;letter-spacing:.3em;color:var(--faint);
+    text-align:right;line-height:2}
+
+  /* ---------- planet selector ---------- */
+  #planetBar{display:flex;gap:7px;overflow-x:auto;padding:18px 20px 2px;
     scrollbar-width:none}
   #planetBar::-webkit-scrollbar{display:none}
   #planetBar button{flex:0 0 auto;display:flex;align-items:center;gap:8px;
-    background:var(--panel);color:var(--txt);border:1px solid var(--line);
-    padding:10px 15px;border-radius:12px;font-size:13px}
-  #planetBar button.on{border-color:var(--acc);background:#101a30}
-  .dot{width:9px;height:9px;border-radius:50%}
-  section{padding:16px 18px 6px}
-  .sel{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
-  #selName{font-size:34px;letter-spacing:.05em}
-  #selDesc{color:var(--dim);font-size:13px;margin-top:2px}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 14px}
-  .card .k{font-size:9px;letter-spacing:.26em;color:var(--dim);margin-bottom:6px}
-  .card .v{font-size:16px;font-weight:600;word-break:break-word}
-  .card .s{font-size:11px;color:var(--dim);margin-top:2px}
-  .wide{grid-column:1/-1}
-  .controls{display:flex;gap:9px;margin-top:14px}
-  .controls button{flex:0 0 52px;height:52px;border-radius:13px;font-size:18px;
-    background:var(--panel);color:var(--txt);border:1px solid var(--line)}
-  #pauseBtn{flex:1;font-size:13px;letter-spacing:.22em;background:#e8eefb;color:#0a0f1c;font-weight:700}
-  .row{display:flex;gap:9px;margin-top:10px;flex-wrap:wrap}
-  .row button,.row input{background:var(--panel);color:var(--txt);
-    border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13px}
-  .row input{flex:1;min-width:190px;color-scheme:dark}
-  .row button.on{border-color:var(--acc);color:var(--acc)}
-  .jump button{font-size:12px;padding:9px 12px;color:var(--dim)}
-  footer{padding:22px 18px 34px;color:var(--dim);font-size:11px;line-height:1.8;
-    letter-spacing:.06em}
+    background:transparent;color:var(--dim);border:1px solid var(--line);
+    padding:8px 14px;border-radius:999px;font-family:Inter,sans-serif;
+    font-size:12px;font-weight:400;letter-spacing:.05em;transition:.25s}
+  #planetBar button.on{color:var(--txt);border-color:var(--line2);
+    background:rgba(255,255,255,.05)}
+  .dot{width:6px;height:6px;border-radius:50%}
+
+  /* ---------- telemetry ---------- */
+  section{padding:26px 20px 4px}
+  #selName{font-size:42px;font-weight:200;letter-spacing:.18em;line-height:1.05}
+  #selDesc{font-size:12.5px;color:var(--dim);letter-spacing:.06em;margin-top:6px}
+  .grid{margin-top:24px;border-top:1px solid var(--line)}
+  .card{display:flex;flex-wrap:wrap;align-items:baseline;
+    justify-content:space-between;gap:2px 16px;
+    padding:14px 2px;border-bottom:1px solid var(--line)}
+  .card .k{font-family:var(--mono);font-size:9px;letter-spacing:.3em;color:var(--faint)}
+  .card .v{font-family:var(--mono);font-size:14.5px;font-weight:400;
+    color:var(--txt);text-align:right}
+  .card .s{width:100%;text-align:right;font-family:var(--mono);
+    font-size:9.5px;letter-spacing:.12em;color:var(--dim)}
+
+  /* ---------- controls ---------- */
+  .controls{display:flex;align-items:center;gap:12px;margin-top:28px}
+  .controls button{width:46px;height:46px;border-radius:50%;flex:0 0 46px;
+    background:transparent;color:var(--silver);border:1px solid var(--line2);
+    font-size:17px;font-weight:300}
+  #pauseBtn{flex:1;height:46px;border-radius:999px;width:auto;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.34em;
+    color:var(--txt);background:rgba(255,255,255,.05)}
+  .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .row button,.row input{background:transparent;color:var(--silver);
+    border:1px solid var(--line);border-radius:999px;
+    padding:10px 16px;font-family:var(--mono);font-size:10px;letter-spacing:.16em}
+  .row input{flex:1;min-width:190px;border-radius:12px;color-scheme:dark;
+    font-size:12px;letter-spacing:.04em}
+  .row button.on{color:var(--txt);border-color:var(--silver);
+    background:rgba(255,255,255,.06)}
+  .jump{margin-top:20px}
+  .jump button{color:var(--faint);padding:8px 13px}
+
+  footer{padding:34px 20px 44px;color:var(--faint);
+    font-family:var(--mono);font-size:9px;letter-spacing:.22em;line-height:2.2}
+  footer b{color:var(--dim);font-weight:400}
 </style>
 </head>
 <body>
 <header>
-  <div class="logo"><span>◉</span> ORBIT</div>
+  <div class="logo">ORBIT<span> / 01</span></div>
   <div id="liveBadge" class="badge live">LIVE · REAL TIME</div>
 </header>
 
 <div class="hero">
-  <div class="kicker">DEEP SPACE / SECTOR 01</div>
-  <h1>THE SOLAR SYSTEM</h1>
-  <div class="sub">Real positions, right now · Scale is illustrative</div>
+  <div class="kicker">DEEP SPACE — SECTOR 01</div>
+  <h1>THE <b>SOLAR</b> SYSTEM</h1>
+  <div class="sub">Real positions, right now. Scale is illustrative.</div>
 </div>
 
 <div id="stage">
   <div id="scene"></div>
   <div id="labels"></div>
+  <div class="corner tl"></div><div class="corner tr"></div>
+  <div class="corner bl"></div><div class="corner br"></div>
+  <div class="frame-tag">ECLIPTIC J2000<br/>HELIOCENTRIC</div>
   <div class="hud">
     <div><b id="simTime">—</b></div>
     <div><span id="utcTime">—</span> · <span id="julian">JD —</span></div>
-    <div>DRAG TO ORBIT · PINCH TO ZOOM · TAP A PLANET</div>
+    <div class="hint">DRAG TO ORBIT · PINCH TO ZOOM · TAP A PLANET</div>
   </div>
 </div>
 
 <nav id="planetBar"></nav>
 
 <section>
-  <div class="sel">
-    <div>
-      <div class="kicker">SELECTED BODY</div>
-      <div id="selName">EARTH</div>
-      <div id="selDesc">Our home planet</div>
-    </div>
-  </div>
+  <div class="kicker">SELECTED BODY</div>
+  <div id="selName">EARTH</div>
+  <div id="selDesc">Our home planet</div>
 
   <div class="grid">
     <div class="card"><div class="k">DISTANCE FROM SUN</div>
       <div class="v" id="tSun">—</div><div class="s" id="tSunAU">—</div></div>
     <div class="card"><div class="k">DISTANCE FROM EARTH</div>
       <div class="v" id="tEarth">—</div>
-      <div class="s">Light travel: <span id="tLight">—</span></div></div>
-    <div class="card"><div class="k">ORBITAL SPEED</div>
-      <div class="v" id="tSpeed">—</div><div class="s">right now, live</div></div>
+      <div class="s">LIGHT TRAVEL <span id="tLight">—</span></div></div>
+    <div class="card"><div class="k">ORBITAL VELOCITY</div>
+      <div class="v" id="tSpeed">—</div><div class="s">LIVE</div></div>
     <div class="card"><div class="k">TIME SCALE</div>
-      <div class="v" id="speedVal">1.0×</div><div class="s">simulation speed</div></div>
-    <div class="card wide"><div class="k">NEXT CLOSEST APPROACH</div>
+      <div class="v" id="speedVal">1.0×</div><div class="s">SIMULATION</div></div>
+    <div class="card"><div class="k">NEXT CLOSEST APPROACH</div>
       <div class="v" id="tClosest">—</div></div>
-    <div class="card wide"><div class="k">🌙 MOON TONIGHT</div>
+    <div class="card"><div class="k">MOON TONIGHT</div>
       <div class="v" id="moonInfo">—</div></div>
-    <div class="card"><div class="k">ONE DAY</div><div class="v" id="stDay">—</div></div>
-    <div class="card"><div class="k">ONE YEAR</div><div class="v" id="stYear">—</div></div>
-    <div class="card"><div class="k">AVG TEMP</div><div class="v" id="stTemp">—</div></div>
-    <div class="card"><div class="k">MOONS</div><div class="v" id="stMoons">—</div></div>
+    <div class="card"><div class="k">ROTATION</div><div class="v" id="stDay">—</div></div>
+    <div class="card"><div class="k">ORBITAL PERIOD</div><div class="v" id="stYear">—</div></div>
+    <div class="card"><div class="k">MEAN TEMPERATURE</div><div class="v" id="stTemp">—</div></div>
+    <div class="card"><div class="k">KNOWN MOONS</div><div class="v" id="stMoons">—</div></div>
   </div>
 
   <div class="controls">
@@ -127,7 +179,7 @@
   <div class="row">
     <button id="todayBtn">◎ TODAY · LIVE</button>
     <button id="followBtn">⌖ FOLLOW</button>
-    <button id="shotBtn">⬇ PHOTO</button>
+    <button id="shotBtn">↓ CAPTURE</button>
   </div>
 
   <div class="row">
@@ -136,7 +188,7 @@
   </div>
 
   <div class="row jump">
-    <button data-jump="1969">1969 · Moon landing</button>
+    <button data-jump="1969">1969 · MOON LANDING</button>
     <button data-jump="2000">2000</button>
     <button data-jump="2035">2035</button>
     <button data-jump="2050">2050</button>
@@ -145,8 +197,8 @@
 </section>
 
 <footer>
-  Positions computed from JPL approximate orbital elements.<br/>
-  Built by visu-07 · Project Orbit
+  POSITIONS — JPL APPROXIMATE ORBITAL ELEMENTS<br/>
+  <b>PROJECT ORBIT</b> · VISU-07
 </footer>
 
 <script type="module" src="/src/main.ts"></script>
